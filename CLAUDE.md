@@ -115,3 +115,25 @@ These rules apply to every agent session in this repo.
 ### Guardrails are a speed bump, not a boundary
 
 `.claude/settings.json` denies `Read(./.env*)`, `Bash(rbw:*)` and `Bash(srun:*)`. This deny list is a **speed bump, not a boundary**: it can be bypassed via scripts or `zsh -ic`. The real barrier is a locked vault.
+
+## Reporting protocol
+
+Every comment that ends a run, including plan-only runs, must end with exactly
+one status marker as its final line, after human-readable prose explaining it.
+Nothing may follow the marker (no signature, no trailing links, no job-run
+link). A run that ends without a marker counts as a protocol violation.
+
+Use this visible last line (the Action strips HTML comments, so
+`<!-- agent-status: ... -->` never reaches the reviewer bot):
+
+- `**Status:** plan-ready`: for every new issue, first post a plan
+  (approach, files to touch, how you'll validate, risks/open questions) and
+  stop. Don't implement until a comment says the plan is approved, unless the
+  triggering comment explicitly says to skip planning.
+- `**Status:** done`: implementation finished. State the branch,
+  what changed, what you tested and how, and any checks James must run on
+  a real machine.
+- `**Status:** needs-decision`: you need a choice from a human;
+  list the options and your recommendation.
+- `**Status:** blocked`: you can't proceed (missing access, tool
+  refused, failing environment); give the exact error.
