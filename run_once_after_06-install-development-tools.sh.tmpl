@@ -32,38 +32,6 @@ else
     print_success "NVM already installed"
 fi
 
-# Install Miniconda
-{{- $condaPath := "" }}
-{{- if eq .chezmoi.os "darwin" }}
-  {{- $condaPath = "$HOME/miniconda" }}
-{{- else }}
-  {{- $condaPath = "$HOME/miniconda3" }}
-{{- end }}
-
-if [[ ! -d "{{ $condaPath }}" ]]; then
-    read -p "Install Miniconda? (y/n): " -n 1 -r
-    echo
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        print_status "Installing Miniconda..."
-        {{- if eq .chezmoi.os "darwin" }}
-        # Detect architecture for macOS
-        if [[ $(uname -m) == "arm64" ]]; then
-            curl -o ~/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-arm64.sh
-        else
-            curl -o ~/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-MacOSX-x86_64.sh
-        fi
-        {{- else if eq .chezmoi.os "linux" }}
-        curl -o ~/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-        {{- end }}
-        bash ~/miniconda.sh -b -p "{{ $condaPath }}"
-        rm ~/miniconda.sh
-        print_success "Miniconda installed"
-        print_warning "Restart terminal to use conda"
-    fi
-else
-    print_success "Miniconda already installed"
-fi
-
 {{- if eq .chezmoi.os "darwin" }}
 # Install Google Cloud SDK (macOS specific)
 if [[ ! -d "$HOME/Downloads/google-cloud-sdk" ]]; then

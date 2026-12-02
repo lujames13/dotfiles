@@ -9,7 +9,7 @@ A cross-platform dotfiles configuration managed by [chezmoi](https://chezmoi.io)
 - **Enhanced shell**: Zsh with Oh My Zsh and Powerlevel10k theme
 - **Beautiful fonts**: JetBrains Mono Nerd Font with icon support
 - **Modern CLI tools**: eza, bat, fd, fzf, zoxide, ripgrep, and more
-- **Development environments**: NVM, Miniconda, Google Cloud SDK (macOS)
+- **Development environments**: NVM, uv (Python), Google Cloud SDK (macOS)
 - **Automated installation**: One-command setup with intelligent dependency handling
 
 ## 🚀 Quick Start
@@ -93,9 +93,12 @@ The installation process will automatically:
 ### Phase 6: Development Environment (Optional)
 Interactive installation of:
 - **NVM**: Node Version Manager
-- **Miniconda**: Python environment manager
 - **Google Cloud SDK** (macOS only)
 - Common development tools (git, curl, wget, build tools)
+
+`run_once_after_06b` also installs **uv** (Python toolchain) non-interactively:
+`brew install uv` on macOS, the official Astral installer into `~/.local/bin` on
+Linux/WSL (with `UV_NO_MODIFY_PATH=1`, so it never edits shell rc files). It is skipped if `uv` is already on `PATH`.
 
 ### Phase 7: Configuration & Reload
 - Applies WezTerm configuration
@@ -327,3 +330,24 @@ This project is open source and available under the [MIT License](LICENSE).
 **Author**: lujames13 (lujames13@gmail.com)
 
 Enjoy your enhanced development environment! 🎉
+
+## Python with uv
+
+```bash
+uv --version
+uv python install   # optional: fetch a CPython (uv also fetches one on demand)
+uv venv             # create .venv
+uv run script.py    # run in the project environment
+uv sync             # install project dependencies
+```
+
+Docs: https://docs.astral.sh/uv/. zsh completion loads automatically when `uv` is on `PATH`.
+
+### Removing old Miniconda (manual)
+
+This repo used to ship Miniconda. The dotfiles no longer install or initialize it, but they do **not** delete an existing install. The old paths were `~/miniconda` (macOS) and `~/miniconda3` (Linux/WSL). To clean up yourself:
+
+1. While conda is still callable (use the full path if the hook is gone), run `conda init --reverse` for each affected shell, e.g. `~/miniconda/bin/conda init --reverse zsh bash`.
+2. Remove the directory: `rm -rf ~/miniconda` (macOS) or `rm -rf ~/miniconda3` (Linux/WSL).
+3. Open a new shell. If `command -v conda` still succeeds, check unmanaged files such as `~/.bash_profile`, `~/.bashrc`, and any pre-#15 `~/.zprofile` backup.
+4. If the prompt still shows a conda env, disable the `anaconda` (and any conda/virtualenv) segment in the unmanaged `~/.p10k.zsh`, or re-run `p10k configure`.

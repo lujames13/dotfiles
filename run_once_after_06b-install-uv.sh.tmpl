@@ -1,0 +1,73 @@
+#!/bin/bash
+#
+# run_once_after_06b-install-uv.sh.tmpl
+# Install uv (Python toolchain). macOS and Linux/WSL only.
+#
+# chezmoi tracks run_once_ scripts by content hash, not filename: this new
+# script runs once on every machine (fresh or already applied). The script
+# is idempotent anyway: it exits early if uv is already available.
+
+{{- if ne .chezmoi.os "windows" }}
+
+set -e
+
+{{- if eq .chezmoi.os "darwin" }}
+{{ template "brew-shellenv.sh" . }}
+{{- end }}
+
+print_status() { echo -e "\033[0;34m[UV]\033[0m $1"; }
+print_success() { echo -e "\033[0;32m[SUCCESS]\033[0m $1"; }
+print_warning() { echo -e "\033[1;33m[WARNING]\033[0m $1"; }
+
+command_exists() { command -v "$1" >/dev/null 2>&1; }
+
+# chezmoi's own env may not include ~/.local/bin; make an installer-placed uv visible
+export PATH="$HOME/.local/bin:$PATH"
+
+if command_exists uv; then
+    print_success "uv already installed: $(uv --version)"
+    exit 0
+fi
+
+# Astral installer; UV_NO_MODIFY_PATH=1 stops it editing chezmoi-managed rc files
+install_with_astral() {
+    if ! command_exists curl; then
+        print_warning "curl not found; cannot run the Astral installer"
+        return 1
+    fi
+    # pipefail: a failed curl must fail the pipeline (plain `curl | sh` would hide it)
+    set -o pipefail
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+}
+
+print_status "Installing uv..."
+{{- if eq .chezmoi.os "darwin" }}
+if command_exists brew; then
+    if ! brew install uv; then
+        print_warning "brew install uv failed; install manually (see https://docs.astral.sh/uv/)"
+        exit 0
+    fi
+else
+    if ! install_with_astral; then
+        print_warning "uv install failed; install manually (see https://docs.astral.sh/uv/)"
+        exit 0
+    fi
+fi
+{{- else }}
+if ! install_with_astral; then
+    print_warning "uv install failed; install manually (see https://docs.astral.sh/uv/)"
+    exit 0
+fi
+{{- end }}
+
+if command_exists uv; then
+    print_success "uv installed"
+else
+    print_warning "uv installer finished but uv is not on PATH; check ~/.local/bin"
+fi
+
+{{- else }}
+
+echo "Windows detected - uv installation skipped (use WSL instead)"
+
+{{- end }}

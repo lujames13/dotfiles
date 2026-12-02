@@ -20,7 +20,8 @@ Scripts execute in numbered order:
 3. **run_once_before_03**: JetBrains Mono Nerd Font installation  
 4. **run_once_before_04**: Zsh, Oh My Zsh, Powerlevel10k setup
 5. **run_once_after_05**: Modern CLI tools (eza, bat, fd, fzf, zoxide, ripgrep)
-6. **run_once_after_06**: Development tools (NVM, Miniconda, gcloud)
+6. **run_once_after_06**: Development tools (NVM, gcloud)
+   - **run_once_after_06b**: uv (Python toolchain; brew on darwin, Astral installer on linux/WSL)
 7. **run_after_07**: WezTerm configuration setup
 8. **run_after_08**: Shell reload and summary
 
