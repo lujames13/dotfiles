@@ -8,6 +8,10 @@
 
 set -e
 
+{{- if eq .chezmoi.os "darwin" }}
+{{ template "brew-shellenv.sh" . }}
+{{- end }}
+
 print_status() { echo -e "\033[0;34m[DEV-TOOLS]\033[0m $1"; }
 print_success() { echo -e "\033[0;32m[SUCCESS]\033[0m $1"; }
 print_warning() { echo -e "\033[1;33m[WARNING]\033[0m $1"; }

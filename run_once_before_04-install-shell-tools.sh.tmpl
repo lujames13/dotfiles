@@ -14,6 +14,21 @@ print_success() { echo -e "\033[0;32m[SUCCESS]\033[0m $1"; }
 print_warning() { echo -e "\033[1;33m[WARNING]\033[0m $1"; }
 print_error() { echo -e "\033[0;31m[ERROR]\033[0m $1"; }
 
+{{- if eq .chezmoi.os "darwin" }}
+{{ template "brew-shellenv.sh" . }}
+{{- end }}
+
+{{- if eq .chezmoi.os "darwin" }}
+
+# macOS: a working git (Xcode Command Line Tools) is required. The /usr/bin/git
+# stub is not enough. We do not auto-install CLT; fail fast with instructions.
+if ! xcode-select -p >/dev/null 2>&1 || ! git --version >/dev/null 2>&1; then
+    print_error "git is not usable: Xcode Command Line Tools are missing."
+    print_error "Run 'xcode-select --install', wait for it to finish, then re-run 'chezmoi apply'."
+    exit 1
+fi
+{{- end }}
+
 # Install Zsh first
 if ! command -v zsh >/dev/null 2>&1; then
     print_status "Installing Zsh..."
@@ -101,17 +116,27 @@ if ! command -v git >/dev/null 2>&1; then
     print_success "git installed"
 fi
 
-# Install Powerlevel10k
-if [[ ! -d "$HOME/powerlevel10k" ]]; then
-    print_status "Installing Powerlevel10k..."
-    git clone --depth=1 https://github.com/romkatv/powerlevel10k.git ~/powerlevel10k
-    print_success "Powerlevel10k installed"
-else
+# Install Powerlevel10k into the Oh My Zsh theme location
+# ($ZSH_CUSTOM/themes/powerlevel10k), which is where oh-my-zsh.sh looks.
+ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
+P10K_OMZ_DIR="$ZSH_CUSTOM/themes/powerlevel10k"
+if [[ -e "$P10K_OMZ_DIR/powerlevel10k.zsh-theme" ]]; then
     print_success "Powerlevel10k already installed"
+elif [[ -e "$P10K_OMZ_DIR" || -L "$P10K_OMZ_DIR" ]]; then
+    print_warning "$P10K_OMZ_DIR exists but has no powerlevel10k.zsh-theme; leaving it untouched"
+elif [[ -f "$HOME/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
+    # Legacy manual install: link it instead of keeping two divergent copies
+    mkdir -p "$ZSH_CUSTOM/themes"
+    ln -s "$HOME/powerlevel10k" "$P10K_OMZ_DIR"
+    print_success "Linked existing ~/powerlevel10k into Oh My Zsh themes"
+else
+    print_status "Installing Powerlevel10k..."
+    mkdir -p "$ZSH_CUSTOM/themes"
+    git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$P10K_OMZ_DIR"
+    print_success "Powerlevel10k installed"
 fi
 
 # Install Zsh plugins
-ZSH_CUSTOM="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
 
 # zsh-autosuggestions
 if [[ ! -d "$ZSH_CUSTOM/plugins/zsh-autosuggestions" ]]; then

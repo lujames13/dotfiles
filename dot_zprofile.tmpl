@@ -1,0 +1,17 @@
+#
+# ~/.zprofile - Managed by Chezmoi
+#
+# Login-shell PATH setup so new Terminal/WezTerm windows see brew and chezmoi.
+# Superset of what the Homebrew installer appends; merge any custom lines into
+# this template (chezmoi cd) rather than editing ~/.zprofile directly.
+#
+typeset -U path PATH
+{{- if eq .chezmoi.os "darwin" }}
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+fi
+{{- end }}
+path=("$HOME/.local/bin" $path)
+export PATH
