@@ -6,6 +6,10 @@
 
 set -e
 
+{{- if eq .chezmoi.os "darwin" }}
+{{ template "brew-shellenv.sh" . }}
+{{- end }}
+
 # Colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'

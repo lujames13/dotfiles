@@ -8,6 +8,20 @@
 # Generated on: {{ now | date "2006-01-02 15:04:05" }}
 #
 
+# ----- Early PATH setup (before any `command -v` checks) -----
+# Keep PATH free of duplicates; ~/.zprofile runs the same setup in login shells.
+typeset -U path PATH
+{{- if eq .chezmoi.os "darwin" }}
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+fi
+{{- end }}
+# chezmoi is installed here by get.chezmoi.io/lb
+path=("$HOME/.local/bin" $path)
+export PATH
+
 # Enable Powerlevel10k instant prompt (if available)
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
@@ -17,8 +31,17 @@ fi
 export ZSH="$HOME/.oh-my-zsh"
 export EDITOR="micro"
 
-# Set theme to powerlevel10k
-ZSH_THEME="powerlevel10k/powerlevel10k"
+# Set theme to powerlevel10k (Oh My Zsh location: $ZSH_CUSTOM/themes/powerlevel10k).
+# Fallback for machines with only the legacy manual install in ~/powerlevel10k:
+# load it directly after Oh My Zsh instead of via ZSH_THEME. No filesystem writes here.
+_p10k_omz_theme="${ZSH_CUSTOM:-$ZSH/custom}/themes/powerlevel10k/powerlevel10k.zsh-theme"
+_p10k_manual_theme="$HOME/powerlevel10k/powerlevel10k.zsh-theme"
+if [[ ! -f "$_p10k_omz_theme" && -f "$_p10k_manual_theme" ]]; then
+  ZSH_THEME=""
+else
+  ZSH_THEME="powerlevel10k/powerlevel10k"
+  _p10k_manual_theme=""
+fi
 
 #
 # ----- Plugins -----
@@ -43,6 +66,10 @@ plugins=(
 if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
+
+# Legacy ~/powerlevel10k fallback (see ZSH_THEME above)
+[[ -n "$_p10k_manual_theme" ]] && source "$_p10k_manual_theme"
+unset _p10k_omz_theme _p10k_manual_theme
 
 # Load Powerlevel10k config (if available)
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
@@ -339,9 +366,6 @@ fi
 export BAT_THEME=1337
 
 
-# Add local bin to PATH
-export PATH="$PATH:$HOME/.local/bin"
-
 #
 # ----- SSH Agent Setup -----
 #
@@ -412,13 +436,6 @@ if [[ -n $CURSOR_TRACE_ID ]]; then
   test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
   precmd() { print -Pn "\e]133;D;%?\a" }
   preexec() { print -Pn "\e]133;C;\a" }
-fi
-
-# Homebrew
-if [[ -f "/opt/homebrew/bin/brew" ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -f "/usr/local/bin/brew" ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
 fi
 
 {{- else if eq .chezmoi.os "linux" }}

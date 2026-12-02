@@ -14,28 +14,34 @@ A cross-platform dotfiles configuration managed by [chezmoi](https://chezmoi.io)
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Fresh Mac (step by step)
 
-- **macOS**: Xcode Command Line Tools
-- **Linux**: curl, git (will be auto-installed if missing)
-- **Windows**: Git for Windows or WSL2 (recommended)
+1. **Install Xcode Command Line Tools** and wait until it finishes:
+   ```bash
+   xcode-select --install
+   git --version && clang --version   # both must work; the macOS git stub is not enough
+   ```
+2. *(Optional, recommended)* Install [Homebrew](https://brew.sh) first and run the `eval "$(/opt/homebrew/bin/brew shellenv)"` line it prints (Apple Silicon).
+3. **Install chezmoi and apply the dotfiles** with this single command. It installs chezmoi to `~/.local/bin`, which this repo puts on `PATH`:
+   ```bash
+   sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply lujames13
+   ```
+   (`get.chezmoi.io/lb` is the same installer with `BINDIR=$HOME/.local/bin`. Plain `get.chezmoi.io` installs to `./bin` in the current directory, which is **not** on `PATH`.)
+4. **After apply**, start a fresh shell (`exec zsh`) or open a new terminal tab, then check:
+   ```bash
+   command -v chezmoi
+   chezmoi --version
+   p10k configure   # no ~/.p10k.zsh is managed yet, so the wizard runs on first start
+   ```
 
-### One-Command Installation
+> **Note:** this repo manages `~/.zprofile`. If you already have one, `chezmoi apply` will show a diff. Merge any custom lines into the template (`chezmoi cd`, edit `dot_zprofile.tmpl`) before applying.
+>
+> **Do not re-run the Oh My Zsh installer** after apply; it overwrites `~/.zshrc`.
 
-```bash
-# Install chezmoi and apply dotfiles in one command
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply lujames13
-```
+### Other platforms
 
-Or if you prefer to install chezmoi first:
-
-```bash
-# Install chezmoi
-curl -sfL https://get.chezmoi.io | sh
-
-# Initialize and apply dotfiles
-chezmoi init --apply lujames13
-```
+- **Linux**: curl and git (auto-installed if missing), then run the same one-liner from step 3.
+- **Windows**: Git for Windows or WSL2 (recommended).
 
 ### What Gets Installed
 
@@ -203,6 +209,8 @@ chezmoi apply
 ├── README.md
 ├── .chezmoi.toml.tmpl                    # Chezmoi configuration
 ├── dot_zshrc.tmpl                        # Zsh configuration
+├── dot_zprofile.tmpl                     # Login-shell PATH (brew, ~/.local/bin)
+├── .chezmoitemplates/brew-shellenv.sh    # Shared brew shellenv snippet for run_* scripts
 ├── dot_wezterm.lua.tmpl                  # WezTerm configuration
 ├── run_once_before_01-*.sh.tmpl          # Package managers
 ├── run_once_before_02-*.sh.tmpl          # WezTerm installation  
@@ -227,12 +235,37 @@ chezmoi apply
    ls ~/Library/Fonts/ | grep -i jetbrains
    ```
 
-### Command Not Found After Installation
-1. Restart your terminal
-2. Source your shell configuration:
+### `chezmoi: command not found`
+The official installer does not modify `PATH`; without `/lb` it installs to `./bin` of the directory you ran it from.
+1. Find the binary:
    ```bash
-   source ~/.zshrc
+   ls -l ./bin/chezmoi "$HOME/bin/chezmoi" "$HOME/.local/bin/chezmoi" "$(brew --prefix 2>/dev/null)/bin/chezmoi" 2>/dev/null
    ```
+2. Run it by full path, and move it to the supported location:
+   ```bash
+   mkdir -p "$HOME/.local/bin"
+   mv ./bin/chezmoi "$HOME/.local/bin/chezmoi"   # or: mv "$HOME/bin/chezmoi" ...
+   ```
+   Or reinstall: `sh -c "$(curl -fsLS get.chezmoi.io/lb)"`. (`brew install chezmoi` also works, but avoid having two copies.)
+3. Run `chezmoi apply` once so `~/.zshrc` / `~/.zprofile` put `~/.local/bin` on `PATH`, then `exec zsh`.
+
+### `powerlevel10k not found` / `[oh-my-zsh] theme 'powerlevel10k/powerlevel10k' not found`
+Oh My Zsh only looks in `$ZSH_CUSTOM/themes/powerlevel10k`, not `~/powerlevel10k`. Check both, then repair once:
+```bash
+ls -d "$HOME/powerlevel10k" "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k" 2>/dev/null
+T="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/themes/powerlevel10k"
+mkdir -p "$(dirname "$T")"
+if [[ -d "$HOME/powerlevel10k" && ! -e "$T" ]]; then
+  ln -s "$HOME/powerlevel10k" "$T"
+elif [[ ! -e "$T" ]]; then
+  git clone --depth=1 https://github.com/romkatv/powerlevel10k.git "$T"
+fi
+exec zsh
+```
+Do not re-run the Oh My Zsh installer (it overwrites `~/.zshrc`). A zsh that still has only `~/powerlevel10k` is also handled by `~/.zshrc`, which sources it directly.
+
+### Other "command not found" after installation
+Open a new terminal (or `exec zsh`) so `~/.zprofile` / `~/.zshrc` are re-read.
 
 ### Permission Errors on Linux
 Some installations may require sudo. The scripts will prompt when needed.

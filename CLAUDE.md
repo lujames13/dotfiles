@@ -50,7 +50,7 @@ chezmoi cd
 ### Testing Installation
 ```bash
 # One-command installation
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply lujames13
+sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply lujames13
 
 # Manual installation
 chezmoi init --apply lujames13
