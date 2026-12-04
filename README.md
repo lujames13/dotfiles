@@ -100,6 +100,27 @@ Interactive installation of:
 `brew install uv` on macOS, the official Astral installer into `~/.local/bin` on
 Linux/WSL (with `UV_NO_MODIFY_PATH=1`, so it never edits shell rc files). It is skipped if `uv` is already on `PATH`.
 
+## Python with uv
+
+```bash
+uv --version
+uv python install   # optional: fetch a CPython (uv also fetches one on demand)
+uv venv             # create .venv
+uv run script.py    # run in the project environment
+uv sync             # install project dependencies
+```
+
+Docs: https://docs.astral.sh/uv/. zsh completion loads automatically when `uv` is on `PATH`.
+
+### Removing old Miniconda (manual)
+
+This repo used to ship Miniconda. The dotfiles no longer install or initialize it, but they do **not** delete an existing install. The old paths were `~/miniconda` (macOS) and `~/miniconda3` (Linux/WSL). To clean up yourself:
+
+1. While conda is still callable (use the full path if the hook is gone), run `conda init --reverse` for each affected shell, e.g. `~/miniconda/bin/conda init --reverse zsh bash`.
+2. Remove the directory: `rm -rf ~/miniconda` (macOS) or `rm -rf ~/miniconda3` (Linux/WSL).
+3. Open a new shell. If `command -v conda` still succeeds, check unmanaged files such as `~/.bash_profile`, `~/.bashrc`, and any pre-#15 `~/.zprofile` backup.
+4. If the prompt still shows a conda env, disable the `anaconda` (and any conda/virtualenv) segment in the unmanaged `~/.p10k.zsh`, or re-run `p10k configure`.
+
 ### Phase 7: Configuration & Reload
 - Applies WezTerm configuration
 - Verifies font installation
@@ -330,24 +351,3 @@ This project is open source and available under the [MIT License](LICENSE).
 **Author**: lujames13 (lujames13@gmail.com)
 
 Enjoy your enhanced development environment! 🎉
-
-## Python with uv
-
-```bash
-uv --version
-uv python install   # optional: fetch a CPython (uv also fetches one on demand)
-uv venv             # create .venv
-uv run script.py    # run in the project environment
-uv sync             # install project dependencies
-```
-
-Docs: https://docs.astral.sh/uv/. zsh completion loads automatically when `uv` is on `PATH`.
-
-### Removing old Miniconda (manual)
-
-This repo used to ship Miniconda. The dotfiles no longer install or initialize it, but they do **not** delete an existing install. The old paths were `~/miniconda` (macOS) and `~/miniconda3` (Linux/WSL). To clean up yourself:
-
-1. While conda is still callable (use the full path if the hook is gone), run `conda init --reverse` for each affected shell, e.g. `~/miniconda/bin/conda init --reverse zsh bash`.
-2. Remove the directory: `rm -rf ~/miniconda` (macOS) or `rm -rf ~/miniconda3` (Linux/WSL).
-3. Open a new shell. If `command -v conda` still succeeds, check unmanaged files such as `~/.bash_profile`, `~/.bashrc`, and any pre-#15 `~/.zprofile` backup.
-4. If the prompt still shows a conda env, disable the `anaconda` (and any conda/virtualenv) segment in the unmanaged `~/.p10k.zsh`, or re-run `p10k configure`.
